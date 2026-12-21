@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La course de la voie 7</title>
+<style>
+/* the two typefaces are served from the fonts/ folder (SIL Open Font License), not from a font service */
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+/* VOICE: a law firm's Christmas party game; the world is meant to be believed, the jokes are in the events
+   IDEA: a multiplayer race from the 5th floor of Rue Pichard 22 to the Geneva train, in a believable Lausanne at sunset
+   PICTURE: the 3D street itself, full screen, low winter sun
+   COLOUR and TYPE: dark glass panels over the scene, white text, id est pink #FF006E as the only accent; Barlow Condensed for figures and titles, Inter for text
+   LAYOUT: full-viewport game; lobby and results are quiet panels over the live scene */
+:root{color-scheme:dark;--ink:#f4f5f7;--mute:#aab2c0;--pink:#FF006E;--panel:rgba(14,18,25,.82);--line:rgba(255,255,255,.14);--yel:#f2c14e;--D:'Barlow Condensed','Arial Narrow',Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0e1219;color:var(--ink);font:500 16px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+#wrap{position:fixed;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#gl.hal{filter:hue-rotate(150deg) saturate(1.7) blur(.6px)}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#0e1219;font:600 28px var(--D);letter-spacing:.04em;color:var(--ink);z-index:9;text-align:center;padding:20px}
+[hidden]{display:none!important}
+.ov{position:absolute;inset:0;background:linear-gradient(rgba(10,13,19,.35),rgba(10,13,19,.6));overflow:auto;padding:clamp(12px,3vw,30px)}
+.title{max-width:1040px;margin:0 auto 14px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.title h1{font:700 clamp(38px,6vw,74px)/1 var(--D);margin:0;color:#fff;text-transform:uppercase;letter-spacing:.01em;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+.title small{background:var(--pink);color:#fff;font-weight:700;font-size:14px;border-radius:4px;padding:3px 12px}
+.card,#lobby,#dlg,.liftc{background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.card{padding:20px;max-width:1040px;margin:0 auto}
+h2{font:700 26px/1.1 var(--D);margin:0 0 6px;text-transform:uppercase;letter-spacing:.02em}
+.lead{color:var(--mute);margin:0 0 14px;max-width:78ch}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.pl{position:relative;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:10px 6px;color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:44px}
+.pl:hover{background:rgba(255,255,255,.1)}
+.pl[aria-pressed=true]{background:rgba(255,0,110,.18);border-color:var(--pink);box-shadow:0 0 0 1px var(--pink)}
+.lang{display:inline-flex;gap:4px;margin-left:auto}.lang button{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:6px 12px;font:700 13px Inter,sans-serif;cursor:pointer;min-height:36px}.lang button[aria-pressed=true]{background:#fff;color:#11151c;border-color:#fff}
+.in-gate .lang{margin:6px 0 0}.fine{margin:8px 0 0;font-size:13px;max-width:78ch}
+.chk{display:inline-flex;align-items:center;gap:8px;font:600 15px Inter,sans-serif;cursor:pointer;min-height:44px}.chk input{width:20px;height:20px;accent-color:var(--pink);margin:0}
+#inv{margin-top:8px}#invURL{flex:1;min-width:200px;width:auto;font-size:14px;color:var(--mute)}#cName{width:min(100%,250px)}
+.map{left:14px;top:158px;padding:6px;width:222px}.map canvas{display:block;width:208px;height:204px}.map p{margin:5px 2px 1px;font-size:12px;line-height:1.3;color:var(--ink);min-height:31px}.map p b{color:var(--pink)}
+.pl:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.av{width:60px;height:60px;border-radius:50%;object-fit:cover;object-position:50% 30%;background:#596275;display:grid;place-items:center;font-weight:700;color:#fff;border:2px solid rgba(255,255,255,.85);flex:none}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+input[type=text]{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:9px 12px;font:500 16px Inter,sans-serif;width:min(100%,220px);min-height:44px}
+.btn{background:var(--pink);color:#fff;border:0;border-radius:8px;padding:8px 28px;font:700 24px var(--D);text-transform:uppercase;letter-spacing:.03em;cursor:pointer;min-height:52px}
+.btn:hover{background:#e00062}.btn:active{transform:translateY(1px)}.btn:disabled{opacity:.5;cursor:default}
+.ghost{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:9px 16px;font:600 15px Inter,sans-serif;cursor:pointer;min-height:44px}
+.file{position:relative;overflow:hidden;display:inline-flex;align-items:center}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.chip{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:7px 14px;font:600 15px Inter,sans-serif;cursor:pointer;min-height:44px}
+.chip[aria-pressed=true]{background:#fff;color:#11151c;border-color:#fff}
+.net{font-size:14px;color:var(--mute)}.net b{color:var(--ink)}.net.ok::before,.net.off::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:#2fd07a}.net.off::before{background:#ff5a5a}
+kbd{background:rgba(255,255,255,.14);border:1px solid var(--line);border-radius:5px;padding:0 6px;font:600 13px Inter,sans-serif;color:#fff}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px 18px;margin:14px 0 0;padding:14px 0 0;border-top:1px solid var(--line);list-style:none;font-size:14px;color:var(--mute)}
+.rules li{display:flex;gap:9px;align-items:flex-start}.rules b{color:var(--ink)}
+.ic{flex:none;width:24px;height:24px;border-radius:5px;display:grid;place-items:center;font:700 14px var(--D);color:#11151c;background:var(--yel)}
+.ic.c{border-radius:50%}.ic.g{background:#48c98a}.ic.v{background:#f2c14e}.ic.p{background:var(--pink);color:#fff}.ic.b{background:#dfe3ea}
+#lobby{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(980px,calc(100% - 24px));padding:14px 18px}
+#lobby h2{font-size:22px}
+.who{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.who span{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:2px 12px 2px 2px;font-size:14px;font-weight:600}
+.who .av{width:32px;height:32px;border-width:1px;font-size:11px}
+.who .me{border-color:var(--pink)}
+#count{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(120px,26vw,300px)/1 var(--D);color:#fff;text-shadow:0 6px 40px rgba(0,0,0,.7);pointer-events:none}
+.hud>*{position:absolute}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.pos{left:14px;top:12px;padding:6px 14px 8px 8px;display:flex;gap:10px;align-items:center}
+.pos .av{width:44px;height:44px}
+.pos b{font:700 clamp(28px,4vw,42px)/1 var(--D)}.pos span{display:block;color:var(--mute);font-size:13px}
+.clock{right:14px;top:12px;text-align:right;padding:6px 14px 8px}
+.clock span{display:block;font-size:13px;color:var(--mute)}.clock b{font:700 clamp(28px,4vw,42px)/1.05 var(--D);font-variant-numeric:tabular-nums}
+.clock.warn{background:rgba(200,20,40,.88)}.clock.warn span{color:#fff}
+.hours{left:14px;top:80px;padding:4px 12px;font-size:13px;display:flex;gap:8px;align-items:center;color:var(--mute)}.hours b{font:700 20px var(--D);font-variant-numeric:tabular-nums;color:var(--ink)}
+.prog{left:50%;bottom:16px;transform:translateX(-50%);width:min(820px,calc(100% - 190px));height:56px}
+.prog i{position:absolute;left:0;right:0;top:34px;height:4px;border-radius:2px;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.prog u{position:absolute;top:42px;transform:translateX(-50%);font-size:11px;color:#fff;text-decoration:none;white-space:nowrap;text-shadow:0 1px 3px #000}
+.tok{position:absolute;top:10px;width:28px;height:28px;margin-left:-14px;border-radius:50%;border:1px solid #fff;object-fit:cover;object-position:50% 30%;background:#596275;color:#fff;display:grid;place-items:center;font-size:10px;font-weight:700;transition:left .25s linear}
+.tok.me{border:2px solid var(--pink);width:38px;height:38px;margin-left:-19px;top:0;z-index:2}
+.stam{left:14px;bottom:20px;width:128px;padding:4px 8px 8px}
+.stam span{font-size:12px;color:var(--mute)}.stam i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}.stam i b{display:block;height:100%;background:#fff;width:100%}
+.tbtn{right:14px;background:var(--panel);color:#fff;border:1px solid var(--line);border-radius:50%;width:76px;height:76px;font:600 14px Inter,sans-serif;touch-action:none}
+#sprint{bottom:86px}#btnItem{bottom:172px;border-color:var(--yel)}#btnPush{bottom:258px}
+@media(hover:hover) and (pointer:fine){.tbtn{display:none}}
+.item{right:14px;top:80px;padding:6px 12px 8px;text-align:right;max-width:min(330px,60vw)}
+.item span{display:block;font-size:12px;color:var(--mute)}.item b{display:block;font:700 21px/1.1 var(--D);text-transform:uppercase}.item em{display:block;font-style:normal;font-size:13px;line-height:1.3;color:var(--mute)}
+.item.has{border-color:var(--yel)}.item.has b{color:var(--yel)}.item.has em{color:var(--ink)}
+#snd{left:14px;top:120px;padding:4px 12px;font:600 13px Inter,sans-serif;cursor:pointer;color:var(--mute)}
+#dlg{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:min(640px,calc(100% - 24px));padding:14px 16px 16px}
+#dlg small{display:inline-block;color:var(--yel);font:700 15px var(--D);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+#dlg p{margin:0 0 12px;font-size:19px;font-weight:600;line-height:1.3}
+#dlg .ans{display:grid;gap:8px}
+#dlg button,.ckb button{background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:9px 14px;font:600 16px Inter,sans-serif;text-align:left;cursor:pointer;min-height:48px}
+#dlg button kbd,.ckb kbd{margin-right:10px}#dlg button.on{border-color:var(--pink);background:rgba(255,0,110,.18)}#dlg button:disabled{opacity:.7}
+#lift{position:absolute;inset:0;display:grid;place-items:end center;padding:16px 16px 70px;pointer-events:none}
+.liftc{width:min(470px,100%);padding:8px 16px 10px;text-align:center}
+.liftc h3{font:700 26px/1 var(--D);margin:0 0 4px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.liftc h3{display:inline-block;font-size:18px;margin-right:12px}.liftc .fl{display:inline-block;font:700 26px/1 var(--D);color:#ff9a2e;font-variant-numeric:tabular-nums}
+.liftc .fl small{font-size:.26em;color:var(--mute);margin-left:8px}
+.liftc p{min-height:1.3em;margin:3px 0 8px;font-size:15px;line-height:1.3}
+.bar{height:6px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.16)}.bar b{display:block;height:100%;width:0;background:#fff}
+#cookie{position:absolute;left:0;right:0;bottom:0;height:62%;background:#fff;color:#1c1e21;border-top:1px solid #ccc;padding:clamp(14px,3vw,30px);overflow:auto;box-shadow:0 -20px 60px rgba(0,0,0,.5)}
+#cookie h3{font:700 clamp(22px,3.4vw,32px)/1.15 Inter,sans-serif;margin:0 0 8px}
+#cookie p{margin:0 0 14px;max-width:80ch;font-size:16px;color:#4b5058}
+.ckb{display:flex;gap:12px;flex-wrap:wrap}.ckb button{background:#fff;color:#1c1e21;border-color:#b9bcc2}.ckb kbd{background:#1c1e21}.ckb button.main{background:#1b3f94;color:#fff;border-color:#1b3f94}
+#hallu{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#hallu span{position:absolute;font:700 clamp(18px,3vw,30px) var(--D);color:#fff;text-shadow:0 2px 10px #000;animation:fl 2.2s ease-in-out infinite alternate;white-space:nowrap}
+@keyframes fl{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-22px) rotate(5deg)}}
+.banner{position:absolute;left:0;right:0;top:36%;text-align:center;pointer-events:none;opacity:0;transform:scale(.96);transition:opacity .3s,transform .3s;padding:0 12px}
+.banner.on{opacity:1;transform:none}
+.banner b{display:block;font:700 clamp(30px,5.6vw,68px)/1 var(--D);color:#fff;text-transform:uppercase;letter-spacing:.02em;text-shadow:0 4px 30px rgba(0,0,0,.8)}
+.banner span{display:inline-block;font:600 clamp(15px,2.1vw,21px) Inter,sans-serif;color:#fff;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 16px;margin-top:12px}
+.toast{position:absolute;left:50%;top:150px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);color:#fff;font:600 17px/1.3 Inter,sans-serif;padding:8px 18px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:min(700px,calc(100% - 24px));text-align:center;backdrop-filter:blur(8px)}
+.toast.on{opacity:1}
+table.res{width:100%;border-collapse:collapse;font-size:16px}
+table.res th{font-size:12px;color:var(--mute);text-align:left;padding:0 6px 4px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+table.res td{padding:7px 6px;border-top:1px solid var(--line)}
+table.res td:nth-child(2){width:54px}
+table.res td:first-child{width:44px;font:700 26px var(--D)}
+table.res td:nth-child(4),table.res th:nth-child(4),table.res td:nth-child(5),table.res th:nth-child(5){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.res .av{width:40px;height:40px;border-width:1px;font-size:12px}
+table.res tr.me td{background:rgba(255,0,110,.14)}
+table.res .miss{color:var(--mute)}
+.award{margin:12px 0 0;font-size:15px;color:var(--mute)}.award b{color:var(--ink)}
+@media(max-width:640px){.map{left:8px;top:126px;width:118px;padding:4px}.map canvas{width:108px;height:106px}.map p{display:none}#dlg{bottom:74px}.prog{width:calc(100% - 24px);bottom:8px}.stam{bottom:72px}.prog u{display:none}.pos{padding:3px 10px 4px 4px;gap:6px;left:8px;top:8px}.pos .av{width:32px;height:32px}.pos span{display:none}.clock{right:8px;top:8px;padding:3px 10px}.clock span{display:none}.hours{left:8px;top:56px;padding:2px 8px}.hours span:nth-child(2){display:none}#snd{left:8px;top:92px}.item{right:8px;top:56px;max-width:58vw;padding:3px 8px 5px}.item b{font-size:17px}.item em{font-size:11px}.toast{top:150px;font-size:14px}.liftc p{font-size:14px}#cookie{height:70%}}
+@media(prefers-reduced-motion:reduce){.banner,.toast,.tok{transition:none}#hallu span{animation:none}}
+/* introduction, neon title sequence */
+#intro{position:absolute;inset:0;z-index:60;overflow:hidden;color:#fff;font-family:Inter,sans-serif}
+#inCv{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .6s}
+#intro[data-s=A] #inCv,#intro[data-s=B] #inCv,#intro[data-s=C] #inCv,#intro[data-s=D] #inCv{opacity:0}
+.in-grade{position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,0,110,.34),rgba(60,0,120,.12) 45%,rgba(0,210,230,.26));mix-blend-mode:soft-light;pointer-events:none}
+.in-grade:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 3px)}
+.in-bars:before,.in-bars:after{content:"";position:absolute;left:0;right:0;height:11%;background:#07040d;transition:height .5s}.in-bars:before{top:0}.in-bars:after{bottom:0}
+#intro[data-s=neon] .in-bars:before,#intro[data-s=neon] .in-bars:after,#intro[data-s=gate] .in-bars:before,#intro[data-s=gate] .in-bars:after{height:0}
+.in-el{position:absolute;opacity:0;pointer-events:none;transition:opacity .5s,transform .7s}
+.in-neon{left:0;right:0;top:36%;text-align:center;font:600 clamp(34px,7vw,84px)/1 Inter,sans-serif;letter-spacing:-.01em;color:#fff;text-shadow:0 0 6px #fff,0 0 18px #ff2a8a,0 0 42px #ff006e,0 0 90px #ff006e}
+.in-neon b{font-weight:800}.in-neon small{display:block;margin-top:22px;font:600 clamp(13px,1.6vw,18px) Inter,sans-serif;letter-spacing:.5em;text-transform:uppercase;color:#7df9ff;text-shadow:0 0 12px #00d2e6}
+#intro[data-s=neon] .in-neon{opacity:1;animation:inFl 3.4s linear both}
+@keyframes inFl{0%,6%{opacity:0}7%{opacity:1}9%{opacity:.2}12%{opacity:1}15%{opacity:.3}18%,100%{opacity:1}}
+.in-title{left:0;right:0;top:15%;text-align:center;transform:scale(1.25)}
+#intro[data-s=title] .in-title{opacity:1;transform:none}
+.in-title span{display:block;font:700 clamp(26px,4.6vw,54px)/1 Inter,sans-serif;letter-spacing:-.01em;text-shadow:0 0 18px #ff006e}
+.in-title b{display:inline-block;font:700 clamp(90px,19vw,230px)/.86 var(--D);letter-spacing:.02em;transform:skewX(-9deg);background:linear-gradient(180deg,#fff36b 8%,#ff8a3d 44%,#ff006e 78%,#a4007a);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px rgba(125,249,255,.9);filter:drop-shadow(0 0 22px rgba(255,0,110,.75))}
+.in-title em{display:block;font:600 clamp(13px,1.7vw,19px) Inter,sans-serif;font-style:normal;letter-spacing:.42em;text-transform:uppercase;color:#7df9ff;text-shadow:0 0 12px #00d2e6;margin-top:6px}
+.in-cap{left:5%;bottom:15%;max-width:min(680px,88%);background:rgba(10,6,18,.86);border-left:6px solid #ff006e;padding:14px 20px;font:600 clamp(16px,2.1vw,23px)/1.35 Inter,sans-serif;transform:translateX(-30px);box-shadow:8px 8px 0 rgba(0,210,230,.55)}
+.in-cap small{display:block;font:700 13px var(--D);letter-spacing:.2em;text-transform:uppercase;color:#7df9ff;margin-bottom:4px}
+#intro[data-s=A] .in-cap,#intro[data-s=B] .in-cap,#intro[data-s=C] .in-cap,#intro[data-s=D] .in-cap{opacity:1;transform:none}
+.in-cast{inset:12% 3% 12%;display:flex;flex-direction:column;justify-content:center;gap:10px}
+#intro[data-s=cast] .in-cast{opacity:1}
+.in-cast h3,.in-how h3{margin:0;font:700 clamp(22px,3.4vw,40px)/1 var(--D);text-transform:uppercase;letter-spacing:.06em;text-shadow:0 0 16px #ff006e}
+.in-cast .rowc{display:flex;gap:12px 10px;justify-content:center;flex-wrap:wrap;max-width:940px;margin:0 auto}
+.in-cast figure{margin:0;width:clamp(54px,8vw,98px);position:relative;border:3px solid #fff;box-shadow:6px 6px 0 #ff006e;transform:translateY(40px) rotate(var(--r));opacity:0;background:#1a0f2a}
+#intro[data-s=cast] .in-cast figure{animation:inUp .45s cubic-bezier(.2,.9,.3,1.2) forwards;animation-delay:calc(var(--i)*.16s)}
+@keyframes inUp{to{transform:rotate(var(--r));opacity:1}}
+.in-cast img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;filter:grayscale(1) contrast(1.25) brightness(1.05)}
+.in-cast figure:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,0,110,.55),rgba(0,210,230,.5));mix-blend-mode:color}
+.in-cast figcaption{position:absolute;left:0;right:0;bottom:0;z-index:1;background:#07040d;font:700 clamp(10px,1.2vw,14px) var(--D);text-transform:uppercase;letter-spacing:.04em;text-align:center;padding:2px 0}
+.in-cast p{margin:0;text-align:center;font:600 clamp(14px,1.8vw,20px) Inter,sans-serif;color:#7df9ff}
+.in-how{inset:12% 4% 12%;display:flex;flex-direction:column;justify-content:center;gap:12px}
+#intro[data-s=how] .in-how{opacity:1}
+.in-how .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.in-how section{background:rgba(10,6,18,.88);border-top:4px solid #ff006e;padding:10px 14px;box-shadow:6px 6px 0 rgba(0,210,230,.5)}
+.in-how h4{margin:0 0 6px;font:700 17px var(--D);letter-spacing:.14em;text-transform:uppercase;color:#7df9ff}
+.in-how ul{margin:0;padding:0;list-style:none;font:500 clamp(12px,1.35vw,15px)/1.4 Inter,sans-serif}
+.in-how li{margin:0 0 4px}.in-how kbd{display:inline-block;min-width:22px;text-align:center;background:#fff;color:#111;border-radius:4px;padding:0 5px;font:700 12px Inter,sans-serif;margin-right:3px}
+.in-how i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;background:#ff006e;border:2px solid #fff}.in-how i.q{background:#141a24;border-color:#f2c14e}.in-how i.h{background:#ffd23a;border-color:#f2a31b;border-radius:50%}
+.in-end{left:0;right:0;top:40%;text-align:center;font:700 clamp(40px,8vw,96px)/1 var(--D);text-transform:uppercase;transform:skewX(-9deg);text-shadow:0 0 24px #ff006e,4px 4px 0 #00d2e6}
+#intro[data-s=end] .in-end{opacity:1}
+.lg{display:inline-block;width:1em;height:1em;vertical-align:-.14em;margin-right:.28em;filter:drop-shadow(0 0 .25em rgba(255,0,110,.7))}.title small .lg{filter:none;width:1.2em;height:1.2em;vertical-align:-.28em}
+#inSkip{position:absolute;right:16px;bottom:14px;z-index:3;background:rgba(10,6,18,.8);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:8px 16px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:40px}
+#intro[data-s=gate] #inSkip{display:none}
+.in-gate{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px}
+#intro[data-s=gate] .in-gate{display:flex}
+.in-gate h2{margin:0;text-transform:none;letter-spacing:-.01em;font:600 clamp(30px,5.4vw,60px)/1 Inter,sans-serif;text-shadow:0 0 6px #fff,0 0 22px #ff006e,0 0 60px #ff006e}.in-gate h2 b{font-weight:800}
+.in-gate p{margin:0;color:#c9c2d8;font-size:15px;max-width:520px}
+.in-gate .btn{box-shadow:0 0 30px rgba(255,0,110,.6)}
+@media(max-width:760px){.in-how .cols{grid-template-columns:1fr}.in-how{inset:6% 4%}.in-how section{padding:6px 10px}}
+@media(prefers-reduced-motion:reduce){#intro[data-s=neon] .in-neon{animation:none}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="gl" aria-label="Lausanne 3D"></canvas>
+  <div id="load" data-en="Building Lausanne…">Construction de Lausanne…</div>
+
+  <section id="intro" hidden data-s="gate">
+    <canvas id="inCv"></canvas><div class="in-grade"></div><div class="in-bars"></div>
+    <div class="in-el in-neon"><svg class="lg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#cd2886"/><g fill="#fff"><rect x="27.9" y="27.4" width="9.3" height="47.8"/><rect x="47.3" y="27.9" width="27" height="9"/><rect x="47.3" y="46.9" width="27" height="9.3"/><rect x="47.3" y="65.9" width="27" height="9.3"/></g></svg><b>id est</b> avocats<small data-en="presents">présente</small></div>
+    <div class="in-el in-title"><span><svg class="lg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#cd2886"/><g fill="#fff"><rect x="27.9" y="27.4" width="9.3" height="47.8"/><rect x="47.3" y="27.9" width="27" height="9"/><rect x="47.3" y="46.9" width="27" height="9.3"/><rect x="47.3" y="65.9" width="27" height="9.3"/></g></svg>id est</span><b>VICE</b><em data-en="Platform 7 · Lausanne, 6.25 pm">Voie 7 · Lausanne, 18 h 25</em></div>
+    <div class="in-el in-cap"><small id="inCapT"></small><span id="inCap"></span></div>
+    <div class="in-el in-cast"><h3 style="text-align:center" data-en="Starring">Avec</h3><div class="rowc" id="inCast"></div><p data-en="And Manju, our AI trainee. Much faster than you. Easily distracted.">Et Manju, notre stagiaire IA. Beaucoup plus rapide que vous. Facilement distrait.</p></div>
+    <div class="in-el in-how" data-en="&lt;h3&gt;How it works&lt;/h3&gt;&lt;div class=&quot;cols&quot;&gt;
+      &lt;section&gt;&lt;h4&gt;The goal&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Take your badge and your coat, get down from the 5th floor and run to the station.&lt;/li&gt;&lt;li&gt;Be on the platform before 6.30 pm, when the IC 1 to Geneva leaves. It is announced on platform 4.&lt;/li&gt;&lt;li&gt;If the train leaves without you, the race goes on: the ranking is the order of arrival on the platform.&lt;/li&gt;&lt;/ul&gt;&lt;/section&gt;
+      &lt;section&gt;&lt;h4&gt;The controls&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;&lt;kbd&gt;↑&lt;/kbd&gt;&lt;kbd&gt;↓&lt;/kbd&gt; forward, back&lt;/li&gt;&lt;li&gt;&lt;kbd&gt;←&lt;/kbd&gt;&lt;kbd&gt;→&lt;/kbd&gt; turn&lt;/li&gt;&lt;li&gt;&lt;kbd&gt;Space&lt;/kbd&gt; sprint (limited gauge)&lt;/li&gt;&lt;li&gt;&lt;kbd&gt;E&lt;/kbd&gt; use the item · &lt;kbd&gt;F&lt;/kbd&gt; push&lt;/li&gt;&lt;li&gt;&lt;kbd&gt;1&lt;/kbd&gt;&lt;kbd&gt;2&lt;/kbd&gt; answer when someone stops you&lt;/li&gt;&lt;/ul&gt;&lt;/section&gt;
+      &lt;section&gt;&lt;h4&gt;On the way&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;&lt;i class=&quot;q&quot;&gt;&lt;/i&gt;&quot;?&quot; cube: an item to use.&lt;/li&gt;&lt;li&gt;&lt;i&gt;&lt;/i&gt;&quot;Chance&quot; square: jetpack, triple espresso… or back to the office.&lt;/li&gt;&lt;li&gt;&lt;i class=&quot;h&quot;&gt;&lt;/i&gt;Coin: 0.1 billable hour.&lt;/li&gt;&lt;li&gt;Car, bike, scooter, sledge, jetpack: just run into them.&lt;/li&gt;&lt;li&gt;Manju, the AI trainee: very fast, but he gets sidetracked. The mini-map follows him.&lt;/li&gt;&lt;/ul&gt;&lt;/section&gt;
+    &lt;/div&gt;"><h3>Comment ça marche</h3><div class="cols">
+      <section><h4>Le but</h4><ul><li>Prendre son badge et son manteau, descendre du 5e étage et courir jusqu'à la gare.</li><li>Être sur le quai avant 18 h 30, heure de départ de l'IC 1 pour Genève, annoncé voie 4.</li><li>Si le train part sans vous, la course continue : le classement se fait à l'arrivée sur le quai.</li></ul></section>
+      <section><h4>Les commandes</h4><ul><li><kbd>↑</kbd><kbd>↓</kbd> avancer, reculer</li><li><kbd>←</kbd><kbd>→</kbd> tourner</li><li><kbd>Espace</kbd> sprinter (jauge limitée)</li><li><kbd>E</kbd> utiliser l'objet · <kbd>F</kbd> pousser</li><li><kbd>1</kbd><kbd>2</kbd> répondre quand on vous arrête</li></ul></section>
+      <section><h4>Sur la route</h4><ul><li><i class="q"></i>Cube « ? » : un objet à utiliser.</li><li><i></i>Case « Chance » : jetpack, triple espresso… ou retour à l'étude.</li><li><i class="h"></i>Pièce : 0,1 heure facturable.</li><li>Voiture, vélo, trottinette, luge, jetpack : passer dessus suffit.</li><li>Manju, le stagiaire IA : très rapide, mais il s'éparpille. La mini-carte le suit.</li></ul></section>
+    </div></div>
+    <div class="in-el in-end" data-en="Have a good race.">Bonne course.</div>
+    <div class="in-gate"><h2><svg class="lg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#cd2886"/><g fill="#fff"><rect x="27.9" y="27.4" width="9.3" height="47.8"/><rect x="47.3" y="27.9" width="27" height="9"/><rect x="47.3" y="46.9" width="27" height="9.3"/><rect x="47.3" y="65.9" width="27" height="9.3"/></g></svg><b>id est</b> avocats</h2><p data-en="A fifty-second introduction presents the game, its goal and the controls. It has sound.">Une introduction d'une cinquantaine de secondes présente le jeu, son but et les commandes. Elle est sonorisée.</p><button class="btn" id="inPlay" data-en="▶ Play the introduction">▶ Lancer l'introduction</button><button class="ghost" id="inNo" data-en="Go straight to the game">Passer directement au jeu</button><span class="lang" role="group" aria-label="Langue / Language"><button data-l="fr">FR</button><button data-l="en">EN</button></span></div>
+    <button id="inSkip" data-en="Skip the intro ›">Passer l'intro ›</button>
+  </section>
+  <section class="ov" id="ovJoin" hidden>
+    <div class="title"><h1 data-en="The race to platform 7">La course de la voie 7</h1><small><svg class="lg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#cd2886"/><g fill="#fff"><rect x="27.9" y="27.4" width="9.3" height="47.8"/><rect x="47.3" y="27.9" width="27" height="9"/><rect x="47.3" y="46.9" width="27" height="9.3"/><rect x="47.3" y="65.9" width="27" height="9.3"/></g></svg>id est avocats · lab</small><span class="lang" role="group" aria-label="Langue / Language"><button data-l="fr">FR</button><button data-l="en">EN</button></span></div>
+    <div class="card">
+      <h2 data-en="Your character">Votre personnage</h2>
+      <p class="lead" data-en="End of the day on the 5th floor of Rue Pichard 22: the IC 1 to Geneva leaves at 6.30 pm. Lift or stairs, Grand-Pont, Petit-Chêne, underpass or station hall: the first one on the train wins.">Fin de journée au 5e étage de la rue Pichard 22 : l'IC 1 pour Genève part à 18 h 30. Ascenseur ou escalier, Grand-Pont, Petit-Chêne, passage sous-voies ou hall de gare : le premier dans le train a gagné.</p>
+      <div class="players" id="chars"></div>
+      <div class="row">
+        <input type="text" id="cName" maxlength="14" placeholder="Votre prénom (facultatif)" aria-label="Votre prénom (facultatif)" data-en-ph="Your first name (optional)">
+        <label class="ghost file"><span data-en="Use a photo as my face">Mettre une photo à la place du visage</span><input type="file" id="cPhoto" accept="image/*"></label>
+        <img class="av" id="cPrev" alt="" hidden>
+        <button class="ghost" id="cNoPhoto" hidden data-en="Remove the photo">Retirer la photo</button>
+      </div>
+      <p class="net fine" data-en="The photo is cropped in your browser. During a race it is sent to the players who are in your room, and it is not stored anywhere.">La photo est recadrée dans votre navigateur. Pendant une course, elle est transmise aux joueurs présents dans votre salle et elle n'est enregistrée nulle part.</p>
+      <div class="row">
+        <button class="btn" id="join" data-en="Enter the office">Entrer dans l'étude</button>
+        <span class="net" id="net1">Connexion…</span>
+        <button class="ghost" id="reIntro" style="margin-left:auto" data-en="Watch the intro again">Revoir l'intro</button>
+      </div>
+      <ul class="rules">
+        <li><span class="ic b">↑</span><span data-en="&lt;b&gt;Moving:&lt;/b&gt; &lt;kbd&gt;↑&lt;/kbd&gt; run, &lt;kbd&gt;←&lt;/kbd&gt; &lt;kbd&gt;→&lt;/kbd&gt; turn, &lt;kbd&gt;Space&lt;/kbd&gt; sprint. On a touch screen, drag your finger."><b>Se déplacer :</b> <kbd>↑</kbd> courir, <kbd>←</kbd> <kbd>→</kbd> tourner, <kbd>Espace</kbd> sprinter. Sur écran tactile, glisser le doigt.</span></li>
+        <li><span class="ic b">1</span><span data-en="&lt;b&gt;Before leaving:&lt;/b&gt; take your badge and your coat on the 5th floor, then choose the lift or the stairs. Chance decides which one is quicker."><b>Avant de partir :</b> prendre son badge et son manteau au 5e étage, puis choisir l'ascenseur ou l'escalier. Le hasard décide lequel est le plus rapide.</span></li>
+        <li><span class="ic">?</span><span data-en="&lt;b&gt;&quot;?&quot; cube:&lt;/b&gt; gives you an item. Its effect is shown at the top right; the &lt;kbd&gt;E&lt;/kbd&gt; key uses it."><b>Cube « ? » :</b> donne un objet. Son effet s'affiche en haut à droite, la touche <kbd>E</kbd> l'utilise.</span></li>
+        <li><span class="ic p">?</span><span data-en="&lt;b&gt;Pink &quot;Chance&quot; square:&lt;/b&gt; a surprise, good or bad: jetpack, triple espresso, a client on the phone, or back to the office for a forgotten laptop."><b>Case « Chance » rose :</b> une surprise, bonne ou mauvaise : jetpack, triple espresso, appel d'un client, ou retour à l'étude pour un ordinateur oublié.</span></li>
+        <li><span class="ic c">h</span><span data-en="&lt;b&gt;Coins:&lt;/b&gt; each coin is worth 0.1 billable hour. The top biller is named at the finish."><b>Pièces :</b> chaque pièce vaut 0,1 heure facturable. Le meilleur facturateur est cité à l'arrivée.</span></li>
+        <li><span class="ic v">!</span><span data-en="&lt;b&gt;Car, bike, scooter, sledge, jetpack:&lt;/b&gt; run into them to borrow them for a few seconds."><b>Voiture, vélo, trottinette, luge, jetpack :</b> passer dessus suffit pour les emprunter quelques secondes.</span></li>
+        <li><span class="ic p">F</span><span data-en="&lt;b&gt;Pushing:&lt;/b&gt; the &lt;kbd&gt;F&lt;/kbd&gt; key knocks down whoever is in front of you: passers-by, people who stop you, Manju and the other players, who then hand you 0.3 billable hour."><b>Pousser :</b> la touche <kbd>F</kbd> projette au sol ceux qui sont devant vous : les passants, les importuns, Manju et les autres joueurs, qui vous cèdent alors 0,3 h facturable.</span></li>
+        <li><span class="ic p">2</span><span data-en="&lt;b&gt;Someone stops you&lt;/b&gt; (FINMA, the data protection commissioner, a client, a colleague): answer with &lt;kbd&gt;1&lt;/kbd&gt; or &lt;kbd&gt;2&lt;/kbd&gt;. One of the two answers costs less time."><b>On vous arrête</b> (FINMA, Préposé, client, collègue) : répondre avec <kbd>1</kbd> ou <kbd>2</kbd>. Une des deux réponses fait perdre moins de temps.</span></li>
+        <li><span class="ic p">IA</span><span data-en="&lt;b&gt;Manju, the AI trainee:&lt;/b&gt; he runs more than twice as fast as you, but he leaves the route to handle tasks nobody asked him for. The mini-map shows where he went."><b>Manju, le stagiaire IA :</b> il court plus de deux fois plus vite que vous, mais il quitte le parcours pour traiter des tâches que personne ne lui a demandées. La mini-carte montre où il est parti.</span></li>
+        <li><span class="ic b">3</span><span data-en="&lt;b&gt;End of the race:&lt;/b&gt; if the train leaves without you, keep going to the platform. The race stops when everyone has arrived or, once the train has left, 20 seconds after two thirds of the players have arrived."><b>Fin de la course :</b> si le train part sans vous, continuez jusqu'au quai. La course s'arrête quand tout le monde est arrivé ou, après le départ du train, 20 secondes après l'arrivée des deux tiers des joueurs.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="lobby" hidden>
+    <h2 data-en="Open-plan office, 5th floor: is everyone ready?">Open space du 5e étage : tout le monde est prêt ?</h2>
+    <div class="net" id="net2"></div>
+    <div class="who" id="who"></div>
+    <div class="row" id="inv"><span class="net" data-en="To race with others, send them this link:">Pour courir à plusieurs, envoyez ce lien :</span><input type="text" id="invURL" readonly aria-label="Lien"><button class="ghost" id="invCopy" data-en="Copy the link">Copier le lien</button></div>
+    <div class="row" id="deps">
+      <span class="net" data-en="The train leaves after">Le train part après</span>
+      <button class="chip" data-d="240" aria-pressed="false">4 min</button>
+      <button class="chip" data-d="300" aria-pressed="true">5 min</button>
+      <button class="chip" data-d="360" aria-pressed="false">6 min</button>
+      <label class="chk"><input type="checkbox" id="mjOn" checked><span data-en="Race against Manju, our AI trainee">Courir contre Manju, notre stagiaire IA</span></label>
+      <button class="btn" id="start" style="margin-left:auto">Donner le départ</button>
+    </div>
+  </section>
+
+  <div id="count" hidden></div>
+
+  <div class="hud" id="hud" hidden>
+    <div class="pos box"><span id="hAv"></span><div><b id="hPos">1er</b><span id="hNext">Grand-Pont</span></div></div>
+    <div class="clock box" id="hClockBox"><span id="hClockL"></span><b id="hClock">5:00</b></div>
+    <div class="hours box"><span class="ic c">h</span><span data-en="Billable hours">Heures facturables</span><b id="hHours"></b></div>
+    <button class="box" id="snd" aria-pressed="true"></button>
+    <div class="map box" id="mapBox"><canvas id="map" width="416" height="408"></canvas><p id="mjLine"></p></div>
+    <div class="prog" id="prog"><i></i></div>
+    <div class="stam box"><span>Sprint</span><i><b id="hStam"></b></i></div>
+    <div class="item box" id="hItemBox"><span data-en="Item · E key">Objet · touche E</span><b id="hItem"></b><em id="hItemD"></em></div>
+    <button id="sprint" class="tbtn">Sprint</button>
+    <button id="btnItem" class="tbtn" data-en="Item">Objet</button>
+    <button id="btnPush" class="tbtn" data-en="Push">Pousser</button>
+  </div>
+  <div id="hallu" hidden></div>
+  <div id="dlg" hidden><small id="dlgW"></small><p id="dlgQ"></p><div class="ans"><button data-a="0"><kbd>1</kbd><span></span></button><button data-a="1"><kbd>2</kbd><span></span></button></div></div>
+  <div id="cookie" hidden>
+    <h3 data-en="We value your privacy">Nous respectons votre vie privée</h3>
+    <p id="ckMsg">Nous et nos 847 partenaires utilisons des cookies pour mesurer votre vitesse de course, personnaliser les obstacles et revendre votre position au peloton. Vous pouvez accepter ou paramétrer vos choix.</p>
+    <div class="ckb"><button class="main" id="ckA" data-en="&lt;kbd&gt;1&lt;/kbd&gt;Accept all"><kbd>1</kbd>Tout accepter</button><button id="ckB" data-en="&lt;kbd&gt;2&lt;/kbd&gt;Set my 847 choices"><kbd>2</kbd>Paramétrer mes 847 choix</button></div>
+  </div>
+  <div id="lift" hidden><div class="liftc"><h3 id="liftT">Ascenseur</h3><div class="fl"><span id="liftF">5</span><small data-en="th floor">e étage</small></div><p id="liftM"></p><div class="bar"><b id="liftB"></b></div></div></div>
+  <div class="banner" id="banner"><b></b><span></span></div>
+  <div class="toast" id="toast"></div>
+
+  <section class="ov" id="ovEnd" hidden>
+    <div class="title"><h1 id="eTitle">Arrivée</h1><small data-en="Platform 7 · IC 1 Geneva Airport">Voie 7 · IC 1 Genève-Aéroport</small></div>
+    <div class="card">
+      <table class="res" id="res"></table>
+      <p class="award" id="award"></p>
+      <div class="row"><button class="btn" id="again" data-en="New race">Nouvelle course</button><span class="net" data-en="The button takes every player back to the 5th floor.">Le bouton ramène tous les joueurs au 5e étage.</span></div>
+    </div>
+  </section>
+</div>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
